@@ -19,19 +19,35 @@ const int PIN_MAG3_LS = D8;
 const int ZERO_SAMPLES = 200;
 
 // Gains and sign fixes
-const float GAIN_T[3] = {28.0, 28.0, 24.0};
-const float GAIN_R[3] = {18.0, 18.0, 20.0};
+// Asymmetric gains compensate the magnet's unequal +/- field response.
+const float GAIN_T_POS[3] = {50.0, 50.0, 50.0};  // Z == UP
+const float GAIN_T_NEG[3] = {50.0, 50.0, 18.0};  // Z == DOWN
+const float GAIN_R_POS[3] = {20.0, 20.0, 30.0};  // Z == CW
+const float GAIN_R_NEG[3] = {30.0, 30.0, 30.0};  // Z == CCW
 const int SIGN_AXIS[6] = {-1, +1, -1, +1, +1, +1};
 
 // Dead zones
 const float DEAD_T = 16.0;
 const float DEAD_R = 20.0;
 
-// Smoothing
-const float SMOOTH_TAU_S = 0.08;
+// Per-axis scalar Kalman filter tuning.
+// Process noise: how much we expect the true value to change per second.
+// Higher = more responsive but noisier.
+const float KALMAN_Q = 50.0;
+// Measurement noise: how noisy the sensor readings are.
+// Higher = smoother but more latency.
+const float KALMAN_R = 4.0;
+
+// Sensitivity curve exponent.
+// 1.0 = linear, 3.0 = cubic (fine control at small deflections, fast at large).
+const float SENSITIVITY_EXP = 3.0;
 
 // Final axis output range
 const float AXIS_LIMIT = 350.0;
+
+// Maximum time (ms) between HID reports while a non-zero axis is held.
+// Acts as a keepalive so the host driver does not decay a steady deflection.
+const int HID_MAX_REPORT_TIME = 50;
 
 // RGB LEDs
 const int LED_COUNT = 8;

@@ -63,12 +63,21 @@ HIDController::ReportAxes HIDController::makeAxesReport(const float motion[6]) {
 }
 
 bool HIDController::axesReportChanged(const ReportAxes& axes) const {
-  return axes.x != lastSentAxes_.x ||
-         axes.y != lastSentAxes_.y ||
-         axes.z != lastSentAxes_.z ||
-         axes.rx != lastSentAxes_.rx ||
-         axes.ry != lastSentAxes_.ry ||
-         axes.rz != lastSentAxes_.rz;
+  if (axes.x != lastSentAxes_.x ||
+      axes.y != lastSentAxes_.y ||
+      axes.z != lastSentAxes_.z ||
+      axes.rx != lastSentAxes_.rx ||
+      axes.ry != lastSentAxes_.ry ||
+      axes.rz != lastSentAxes_.rz) {
+    return true;
+  }
+  // Keepalive: re-send a steady deflection so the host driver does not decay it.
+  if (millis() - lastAxesReportTime_ > Config::HID_MAX_REPORT_TIME &&
+      (axes.x != 0 || axes.y != 0 || axes.z != 0 ||
+       axes.rx != 0 || axes.ry != 0 || axes.rz != 0)) {
+    return true;
+  }
+  return false;
 }
 
 bool HIDController::sendReports(const float motion[6], uint16_t buttonBits) {
@@ -83,6 +92,7 @@ bool HIDController::sendReports(const float motion[6], uint16_t buttonBits) {
   if (sendAxes) {
     usbHid_.sendReport(0x01, &axes, sizeof(axes));
     lastSentAxes_ = axes;
+    lastAxesReportTime_ = millis();
   }
 
   if (sendButtons) {
