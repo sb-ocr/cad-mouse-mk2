@@ -1,0 +1,8 @@
+# CAD Mouse MK2 — VID/PID spoofed as SpaceMouse Compact (256f:c635)
+# All restart logic is in restart-spacemouse-services (uses delayed systemd-run).
+ACTION=="add", SUBSYSTEM=="usb", ATTRS{idVendor}=="256f", ATTRS{idProduct}=="c635", \
+    RUN+="/usr/local/bin/restart-spacemouse-services"
+
+# Grant the 'input' group read access to the hidraw interface (for button mapping)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="256f", ATTRS{idProduct}=="c635", \
+    MODE="0660", GROUP="input"
