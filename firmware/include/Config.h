@@ -45,8 +45,8 @@ const float UKF_MOMENT_SEED = 0.196;
 
 // Process noise (per second): how fast the pose is allowed to move.
 // Higher = more responsive but noisier.
-const float UKF_Q_T = 20.0;  // mm^2/s
-const float UKF_Q_R = 0.2;   // rad^2/s
+const float UKF_Q_T = 4.0;   // mm^2/s
+const float UKF_Q_R = 0.05;  // rad^2/s
 
 // Initial pose uncertainty after calibration.
 const float UKF_P0_T = 0.25;  // mm^2
@@ -60,8 +60,8 @@ const float UKF_R_Z = 0.3;
 // Pose -> HID output mapping. Dead zones and scales are physical units. The
 // shaped response saturates smoothly (tanh): the device has no mechanical
 // stops, so the output curve must saturate on its own.
-const float UKF_DEAD_T = 0.05;    // mm
-const float UKF_DEAD_R = 0.005;   // rad (~0.3 deg)
+const float UKF_DEAD_T = 0.08;    // mm
+const float UKF_DEAD_R = 0.008;   // rad (~0.5 deg)
 const float UKF_SCALE_T = 1.2;    // mm of travel to reach ~76% output
 const float UKF_SCALE_R = 0.06;   // rad (~3.4 deg) to reach ~76% output
 // Curve exponent: 1.0 = linear, 3.0 = cubic (fine control near centre).

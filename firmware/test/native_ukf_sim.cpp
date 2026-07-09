@@ -111,6 +111,15 @@ bool anyNaN(const float* v, int n) {
   return false;
 }
 
+// Mirror of the production pose->HID curve, to compute the expected output
+// magnitude for a known true pose.
+float expectedOutput(float value, float dead, float scale) {
+  const float absVal = fabsf(value);
+  if (absVal <= dead) return 0.0f;
+  const float n = (absVal - dead) / scale;
+  return Config::AXIS_LIMIT * tanhf(powf(n, Config::UKF_CURVE_EXP));
+}
+
 }  // namespace
 
 int main() {
@@ -129,14 +138,17 @@ int main() {
   MotionController mc;
   mc.reset();
 
-  // --- rest: outputs must be exactly zero over a full second of noise ---
+  // --- rest: outputs must be exactly zero under sustained sensor noise.
+  // The first 0.2s after calibration is a settle window (initial covariance
+  // is deliberately wide), matching real use where calibration ends at rest.
   printf("\nRest hold:\n");
   {
     bool quiet = true;
     float pose[6] = {}, meas[9], out[6];
-    for (int n = 0; n < 200; n++) {
+    for (int n = 0; n < 600; n++) {
       truthMeasurement(pose, true, meas);
       mc.compute(meas, baseline, dt, out);
+      if (n < 40) continue;
       for (int i = 0; i < 6; i++) {
         if (out[i] != 0.0f) quiet = false;
       }
@@ -152,25 +164,22 @@ int main() {
     mc.reset();
 
     float pose[6] = {}, meas[9], out[6] = {};
-    float poseErrMax = 0.0f;
     // Ramp up over 0.25s, then hold 0.25s.
     for (int n = 0; n < 100; n++) {
       pose[axis] = peak * ((n < 50) ? (n / 50.0f) : 1.0f);
       truthMeasurement(pose, true, meas);
       mc.compute(meas, baseline, dt, out);
-      if (n >= 60) {
-        // During the hold, judge tracking via the output of the OTHER axes:
-        // reconstruct pose error indirectly is invasive; instead require the
-        // deflected axis to dominate and others to stay near zero.
-        (void)poseErrMax;
-      }
     }
     check(!anyNaN(out, 6), "no NaN in outputs");
 
     const float expectedSign = Config::UKF_SIGN_AXIS[axis];
     const float dominant = out[axis];
-    check(fabsf(dominant) > 0.35f * Config::AXIS_LIMIT,
-          "deflected axis responds strongly");
+    const float expectedMag = expectedOutput(
+        peak, (axis < 3) ? Config::UKF_DEAD_T : Config::UKF_DEAD_R,
+        (axis < 3) ? Config::UKF_SCALE_T : Config::UKF_SCALE_R);
+    check(fabsf(dominant) > 0.6f * expectedMag &&
+              fabsf(dominant) < 1.5f * expectedMag,
+          "deflected axis matches the output curve for the true pose");
     check(dominant * expectedSign > 0.0f,
           "deflected axis has the expected HID sign");
     bool clean = true;
