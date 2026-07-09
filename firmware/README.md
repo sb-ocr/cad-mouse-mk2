@@ -1,4 +1,6 @@
-The motion processing is a UKF (unscented Kalman filter) that estimates the physical pose of the knob — translation in mm, rotation in radians — from the 9 magnetic field readings, using an analytic point-dipole model of the three magnet stacks. The 1/r³ field nonlinearity and the coupling between axes live in the model, so there are no per-axis gain hacks, sign-fix tables, or de-bleed heuristics; the estimated pose is mapped to HID axis values only at the output stage.
+A change to the CAD-Mouse-MK2 using unscented Kalman filter (UKF) for motion processing built with [Claude](https://claude.com/claude-code).
+
+The motion processing is a UKF that estimates the physical pose of the knob — translation in mm, rotation in radians — from the 9 magnetic field readings, using an analytic point-dipole model of the three magnet stacks. The 1/r³ field nonlinearity and the coupling between axes live in the model, so there are no per-axis gain hacks, sign-fix tables, or de-bleed heuristics; the estimated pose is mapped to HID axis values only at the output stage.
 
 Tuning lives in [`Config.h`](include/Config.h):
 
