@@ -61,15 +61,17 @@ void SensorController::readRaw(float out[9]) {
   mag3Sensor_.getMagneticFieldAndTemperature(&mag3x, &mag3y, &mag3z, &temp3);
 
   // MAG1 = bottom, MAG2 = top left, MAG3 = top right.
-  out[0] = mag1x;
-  out[1] = mag1y;
-  out[2] = mag1z;
-  out[3] = mag2x;
-  out[4] = mag2y;
-  out[5] = mag2z;
-  out[6] = mag3x;
-  out[7] = mag3y;
-  out[8] = mag3z;
+  // Applied before baseline capture and motion processing so every consumer
+  // sees the field in the frame the gains were tuned for.
+  out[0] = Config::MAGNET_POLARITY * mag1x;
+  out[1] = Config::MAGNET_POLARITY * mag1y;
+  out[2] = Config::MAGNET_POLARITY * mag1z;
+  out[3] = Config::MAGNET_POLARITY * mag2x;
+  out[4] = Config::MAGNET_POLARITY * mag2y;
+  out[5] = Config::MAGNET_POLARITY * mag2z;
+  out[6] = Config::MAGNET_POLARITY * mag3x;
+  out[7] = Config::MAGNET_POLARITY * mag3y;
+  out[8] = Config::MAGNET_POLARITY * mag3z;
 }
 
 void SensorController::beginCalibration() {
