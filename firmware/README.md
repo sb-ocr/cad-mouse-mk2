@@ -1,43 +1,43 @@
-You can customize several variables to tune gains, smoothing, and deadzones for all six axes.
-Most of these settings are defined in [`Config.h`](include/Config.h) and are the main place to adjust the overall feel of the device.
+The motion processing is a UKF (unscented Kalman filter) that estimates the physical pose of the knob — translation in mm, rotation in radians — from the 9 magnetic field readings, using an analytic point-dipole model of the three magnet stacks. The 1/r³ field nonlinearity and the coupling between axes live in the model, so there are no per-axis gain hacks, sign-fix tables, or de-bleed heuristics; the estimated pose is mapped to HID axis values only at the output stage.
+
+Tuning lives in [`Config.h`](include/Config.h):
 
 ```cpp
-// Gains and sign fixes
-const float GAIN_T[3] = {28.0, 28.0, 24.0};
-const float GAIN_R[3] = {18.0, 18.0, 20.0};
-const int SIGN_AXIS[6] = {-1, +1, -1, +1, +1, +1};
+// Responsiveness vs smoothness
+const float UKF_Q_T = 20.0;   // mm^2/s  — how fast translation may move
+const float UKF_Q_R = 0.2;    // rad^2/s — how fast rotation may move
+const float UKF_R_XY = 0.1;   // mT^2 — sensor noise, higher = smoother
+const float UKF_R_Z = 0.3;
 
-// Dead zones
-const float DEAD_T = 16.0;
-const float DEAD_R = 20.0;
+// Feel: dead zones and travel scales in physical units
+const float UKF_DEAD_T = 0.05;   // mm
+const float UKF_DEAD_R = 0.005;  // rad
+const float UKF_SCALE_T = 1.2;   // mm to reach ~76% output
+const float UKF_SCALE_R = 0.06;  // rad to reach ~76% output
+const float UKF_CURVE_EXP = 3.0; // 1.0 linear, 3.0 fine control near centre
 
-// Smoothing
-const float SMOOTH_TAU_S = 0.08;
+// Direction fixes: flip an entry if an axis feels mirrored
+const float UKF_SIGN_AXIS[6] = {+1, -1, -1, +1, -1, -1};
 ```
 
-⚠️ Refer to the video at [6:23](https://youtu.be/62xlzGs8LXA?si=ld2shDCaTxOLIGB8&t=383) for a demo of driver support. Related settings can be found commented in[`platformio.ini`](../platformio.ini).
+**Calibration:** on every startup zero (200 samples at rest) the filter fits the sign and per-stack magnitude of the magnet dipole moments from the rest field and absorbs sensor offsets into per-channel biases. Flipped magnet stacks are therefore handled automatically by the model; `MAGNET_POLARITY` additionally corrects the raw frame for the sensors.
 
-⚠️ As mentioned in the video, the motion processing still needs work and may eventually be replaced entirely. This is beyond me for now, so contributions and improvements are welcome.
+**Geometry** comes from CAD and only needs changing if the mechanical design changes: sensor circle radius 16.5&nbsp;mm, effective dipole centre 8.412&nbsp;mm above each sensor at rest (`UKF_SENSOR_RADIUS`, `UKF_REST_HEIGHT`). Rotations are modelled about `UKF_PIVOT_Z`; raise it toward the knob's physical pivot if tilting bleeds into translation output.
 
-There is bleed between the axis due to the way each of them is calculated independently. This implementation also assumes the readings from the sensors are linear, which is not true.
+⚠️ Refer to the video at [6:23](https://youtu.be/62xlzGs8LXA?si=ld2shDCaTxOLIGB8&t=383) for a demo of driver support. Related settings can be found commented in [`platformio.ini`](../platformio.ini).
 
-If you want to experiment with different motion processing approaches, you can modify the [`MotionController`](src/controllers/MotionController.cpp). The current implementation is as follows:
-
-**Sensor layout:**
+**Sensor layout** (order in the raw array):
 - `mag1` = bottom
 - `mag2` = top left
 - `mag3` = top right
 
-```
-Tx = (mag1x + mag2x + mag3x) / 3
-Ty = (mag1y + mag2y + mag3y) / 3
-Tz = (mag1z + mag2z + mag3z) / 3
+**Native simulation:** [`test/native_ukf_sim.cpp`](test/native_ukf_sim.cpp) runs the production filter against synthetic dipole-field data (with moment mismatch, sensor offsets, and datasheet noise) on a desktop machine, no PlatformIO required:
 
-Rx = sqrt(3) * (mag2z + mag3z - 2 * mag1z) / 3
-Ry = mag3z - mag2z
-Rz = sum_i (posXi * magYi - posYi * magXi)
+```sh
+cd firmware
+c++ -O2 -std=c++17 -I include -I test/native \
+    test/native_ukf_sim.cpp src/controllers/MotionController.cpp -o ukf_sim
+./ukf_sim
 ```
-- `Tx`, `Ty`, `Tz`: average of all three sensors
-- `Ry`: left-right z difference across the top edge
-- `Rx`: top pair versus bottom, scaled for the triangle geometry
-- `Rz`: twist estimate from the x/y sensor positions
+
+It checks rest silence, per-axis response signs, cross-axis bleed, and recovery after release — useful before flashing when changing the filter or its tuning.
