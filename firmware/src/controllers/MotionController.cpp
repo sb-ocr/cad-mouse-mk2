@@ -371,7 +371,12 @@ void MotionController::compute(const float raw[9], const float* baseline,
   motionActive_ = false;
   for (int i = 0; i < kStateDim; i++) {
     const float dead = (i < 3) ? Config::UKF_DEAD_T : Config::UKF_DEAD_R;
-    const float scale = (i < 3) ? Config::UKF_SCALE_T : Config::UKF_SCALE_R;
+    float scale = (i < 3) ? Config::UKF_SCALE_T : Config::UKF_SCALE_R;
+    if (i == AXIS_TZ) {
+      // Positive pose Tz = knob pulled up, away from the sensors.
+      scale = (x_[i] > 0.0f) ? Config::UKF_SCALE_TZ_UP
+                             : Config::UKF_SCALE_TZ_DOWN;
+    }
     out[i] = mapAxis(x_[i], dead, scale, Config::UKF_SIGN_AXIS[i]);
     if (out[i] != 0.0f) {
       motionActive_ = true;

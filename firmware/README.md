@@ -14,6 +14,10 @@ const float UKF_DEAD_T = 0.05;   // mm
 const float UKF_DEAD_R = 0.005;  // rad
 const float UKF_SCALE_T = 1.2;   // mm to reach ~76% output
 const float UKF_SCALE_R = 0.06;  // rad to reach ~76% output
+// Tz is split per direction (the spring makes upward travel shorter);
+// smaller = more sensitive
+const float UKF_SCALE_TZ_UP = 0.8;    // mm, knob pulled up
+const float UKF_SCALE_TZ_DOWN = 1.2;  // mm, knob pushed down
 const float UKF_CURVE_EXP = 3.0; // 1.0 linear, 3.0 fine control near centre
 
 // Direction fixes: flip an entry if an axis feels mirrored

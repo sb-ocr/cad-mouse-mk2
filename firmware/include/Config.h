@@ -64,6 +64,11 @@ const float UKF_DEAD_T = 0.08;    // mm
 const float UKF_DEAD_R = 0.008;   // rad (~0.5 deg)
 const float UKF_SCALE_T = 1.2;    // mm of travel to reach ~76% output
 const float UKF_SCALE_R = 0.06;   // rad (~3.4 deg) to reach ~76% output
+// Vertical travel is mechanically asymmetric (the spring resists pulling the
+// knob up more than pushing it down), so Tz gets per-direction scales.
+// Smaller = more sensitive. UP = knob pulled away from the sensors.
+const float UKF_SCALE_TZ_UP = 0.8;    // mm
+const float UKF_SCALE_TZ_DOWN = 1.2;  // mm
 // Curve exponent: 1.0 = linear, 3.0 = cubic (fine control near centre).
 const float UKF_CURVE_EXP = 3.0;
 // Maps physical pose signs to the HID conventions the previous pipeline

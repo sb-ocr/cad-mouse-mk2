@@ -174,9 +174,13 @@ int main() {
 
     const float expectedSign = Config::UKF_SIGN_AXIS[axis];
     const float dominant = out[axis];
+    float scale = (axis < 3) ? Config::UKF_SCALE_T : Config::UKF_SCALE_R;
+    if (axis == 2) {
+      scale = (peak > 0.0f) ? Config::UKF_SCALE_TZ_UP
+                            : Config::UKF_SCALE_TZ_DOWN;
+    }
     const float expectedMag = expectedOutput(
-        peak, (axis < 3) ? Config::UKF_DEAD_T : Config::UKF_DEAD_R,
-        (axis < 3) ? Config::UKF_SCALE_T : Config::UKF_SCALE_R);
+        peak, (axis < 3) ? Config::UKF_DEAD_T : Config::UKF_DEAD_R, scale);
     check(fabsf(dominant) > 0.6f * expectedMag &&
               fabsf(dominant) < 1.5f * expectedMag,
           "deflected axis matches the output curve for the true pose");
