@@ -7,10 +7,11 @@
 #include "StateMachine.h"
 
 void SleepState::enter() {
-  ledController.off();
+  ledController.startBreathe(Config::LED_SLEEP_COLOR, 0);
 }
 
 void SleepState::update() {
+  ledController.updateBreathe();
   inputController.update();
 
   if (inputController.takeActivity()) {

@@ -15,6 +15,8 @@ class SensorController {
   void updateCalibration();
   bool calibrationDone() const;
 
+  void relaxBaseline(const float raw[9], float dt);
+
   const float* baseline() const;
 
  private:

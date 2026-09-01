@@ -31,6 +31,10 @@ enum AxisIndex {
 void MotionController::reset() {
   for (int i = 0; i < 6; i++) {
     filt_[i] = 0.0;
+    oneEuroPrev_[i] = 0.0;
+    oneEuroDPrev_[i] = 0.0;
+    oneEuroInitialized_[i] = false;
+    gateActive_[i] = false;
   }
   motionActive_ = false;
 }
@@ -53,6 +57,42 @@ float MotionController::lowpass(float prev, float x, float dt, float tau) {
 
 float MotionController::axisBaseDead(int i) {
   return (i < 3) ? Config::DEAD_T : Config::DEAD_R;
+}
+
+// Schmitt-trigger dead-zone: engages above dead*ratio, releases below dead.
+// Avoids the chatter a single hard threshold causes right at the boundary.
+bool MotionController::updateHysteresisGate(int i, float x) {
+  const float dead = axisBaseDead(i);
+  if (gateActive_[i]) {
+    gateActive_[i] = fabs(x) >= dead;
+  } else {
+    gateActive_[i] = fabs(x) >= dead * Config::DEAD_HYSTERESIS_RATIO;
+  }
+  return gateActive_[i];
+}
+
+// One Euro filter (Casiez et al.): cutoff adapts to signal speed, so it stays
+// smooth near rest and low-lag during fast motion without a fixed tau tradeoff.
+float MotionController::oneEuroFilter(int i, float x, float dt, float mincutoff,
+                                       float beta) {
+  if (!oneEuroInitialized_[i]) {
+    oneEuroInitialized_[i] = true;
+    oneEuroPrev_[i] = x;
+    oneEuroDPrev_[i] = 0.0;
+    return x;
+  }
+
+  const float dx = (dt > 0.0) ? (x - oneEuroPrev_[i]) / dt : 0.0;
+  const float dTau = 1.0 / (2.0 * PI * Config::ONEEURO_DCUTOFF);
+  const float edx = lowpass(oneEuroDPrev_[i], dx, dt, dTau);
+
+  const float cutoff = mincutoff + beta * fabs(edx);
+  const float cTau = 1.0 / (2.0 * PI * cutoff);
+  const float filtered = lowpass(oneEuroPrev_[i], x, dt, cTau);
+
+  oneEuroPrev_[i] = filtered;
+  oneEuroDPrev_[i] = edx;
+  return filtered;
 }
 
 void MotionController::compute(const float raw[9], const float* baseline, float dt,
@@ -117,6 +157,7 @@ void MotionController::compute(const float raw[9], const float* baseline, float 
 
   // Filter, clamp to range and dead zones.
   motionActive_ = false;
+#if MOTION_USE_LEGACY_FILTER
   for (int i = 0; i < 6; i++) {
     const float dead = axisBaseDead(i);
 
@@ -133,6 +174,24 @@ void MotionController::compute(const float raw[9], const float* baseline, float 
       motionActive_ = true;
     }
   }
+#else
+  for (int i = 0; i < 6; i++) {
+    const float dead = axisBaseDead(i);
+    const float gated = updateHysteresisGate(i, y[i]) ? y[i] : 0.0;
+
+    const float mincutoff =
+        (i < 3) ? Config::ONEEURO_MINCUTOFF_T : Config::ONEEURO_MINCUTOFF_R;
+    const float beta = (i < 3) ? Config::ONEEURO_BETA_T : Config::ONEEURO_BETA_R;
+    filt_[i] = oneEuroFilter(i, gated, dt, mincutoff, beta);
+
+    const float limited =
+        clampf(filt_[i], -Config::AXIS_LIMIT, Config::AXIS_LIMIT);
+    out[i] = hardZero(limited, dead);
+    if (out[i] != 0.0) {
+      motionActive_ = true;
+    }
+  }
+#endif
 }
 
 bool MotionController::hasMotionActivity() const { return motionActive_; }

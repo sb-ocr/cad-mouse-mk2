@@ -82,3 +82,33 @@ void LEDController::off() {
   ring_.show();
   setPower(false);
 }
+
+void LEDController::startBreathe(unsigned long startColor, unsigned long endColor) {
+  mode_ = Mode::Breathe;
+  breatheStartColor_ = toNeoColor(startColor);
+  breatheEndColor_ = toNeoColor(endColor);
+  lastBreatheStepMs_ = 0;
+  setPower(true);
+}
+
+void LEDController::updateBreathe() {
+  if (mode_ != Mode::Breathe) {
+    return;
+  }
+
+  const unsigned long now = millis();
+  if (lastBreatheStepMs_ != 0 && (now - lastBreatheStepMs_) < 60) {
+    return;
+  }
+  lastBreatheStepMs_ = now;
+
+  // Simple breathe effect: interpolate between start and end colors
+  float t = (sin(now / 25000.0 * PI) + 1.0) / 2.0;
+  unsigned long r = (unsigned long)((1 - t) * ((breatheStartColor_ >> 16) & 0xFF) + t * ((breatheEndColor_ >> 16) & 0xFF));
+  unsigned long g = (unsigned long)((1 - t) * ((breatheStartColor_ >> 8) & 0xFF) + t * ((breatheEndColor_ >> 8) & 0xFF));
+  unsigned long b = (unsigned long)((1 - t) * (breatheStartColor_ & 0xFF) + t * (breatheEndColor_ & 0xFF));
+  unsigned long color = ring_.Color(r, g, b);
+
+  fillAll(color);
+  ring_.show();
+}
