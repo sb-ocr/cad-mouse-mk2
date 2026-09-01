@@ -116,4 +116,15 @@ void SensorController::updateCalibration() {
 
 bool SensorController::calibrationDone() const { return calibrationDone_; }
 
+// Nudge the baseline toward the current reading; call only while confirmed
+// idle so genuine motion is never absorbed into it.
+void SensorController::relaxBaseline(const float raw[9], float dt) {
+  const float tau = Config::BASELINE_RELAX_TAU_S;
+  if (tau <= 0.0f) return;
+  const float alpha = dt / (tau + dt);
+  for (int i = 0; i < 9; i++) {
+    baseline_[i] += alpha * (raw[i] - baseline_[i]);
+  }
+}
+
 const float* SensorController::baseline() const { return baseline_; }

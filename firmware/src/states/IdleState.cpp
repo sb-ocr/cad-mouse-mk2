@@ -9,7 +9,7 @@
 void IdleState::enter() {
   lastUpdateMs_ = 0;
   lastActivityMs_ = millis();
-  ledController.setSolid(Config::LED_IDLE_COLOR);
+  ledController.startBreathe(Config::LED_IDLE_COLOR, Config::LED_SLEEP_COLOR);
 }
 
 bool IdleState::handleCalibrationRequest() {
@@ -29,6 +29,8 @@ void IdleState::runMotionPipeline(float dt, unsigned long now) {
 
   if (motionController.hasMotionActivity()) {
     lastActivityMs_ = now;
+  } else {
+    sensorController.relaxBaseline(raw, dt);
   }
 
   const uint16_t buttonBits = inputController.buttonBits();
@@ -46,6 +48,7 @@ void IdleState::handleSleepTransition(unsigned long now) {
 }
 
 void IdleState::update() {
+  ledController.updateBreathe();
   inputController.update();
 
   if (handleCalibrationRequest()) {
