@@ -4,7 +4,19 @@ Watch the build video ↓
 
 [<img src="./images/CAD_Mouse_MK2_Thumbnail.jpg">](https://youtu.be/62xlzGs8LXA)
 
-This is the second iteration of my DIY CAD Mouse, rebuilt to behave like a real 6DoF controller. There are still some motion processing issues, but it's much better than the previous version. It uses a custom PCB with three magnetic sensors, a 3D printed spring, and a redesigned enclosure that is smaller and easier to build.
+This is the second iteration of my DIY CAD Mouse, rebuilt to behave like a real 6DoF controller. It uses a custom PCB with three magnetic sensors, a 3D printed spring, and a redesigned enclosure that is smaller and easier to build.
+
+## Firmware
+
+The firmware reads the three magnetic sensors, estimates the full
+6DoF pose with a dipole physics model and extended Kalman filter, and uses both MCU
+cores to separate sensor input from filtering. It supports persistent
+calibration data and runs on both RP2040 and RP2350 boards.
+
+See the [firmware documentation](./firmware/README.md) for implementation
+details, tuning guidance, and LED status codes.
+
+## Hardware
 
   Build instructions → [Instructables](https://www.instructables.com/CAD-Mouse-MK2-a-6DoF-Space-Mouse-Using-Magnets)
 
