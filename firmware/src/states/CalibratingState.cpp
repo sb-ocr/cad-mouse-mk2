@@ -14,7 +14,6 @@ void CalibratingState::enter() {
 
 void CalibratingState::update() {
   inputController.update();
-  ledController.updateSpinner();
   sensorController.updateCalibration();
 
   if (sensorController.calibrationDone()) {

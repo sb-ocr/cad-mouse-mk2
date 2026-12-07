@@ -12,6 +12,10 @@ class InputController {
   uint16_t buttonBits() const;
   bool takeCalibrationRequest();
   bool takeActivity();
+  // Requests a recalibration as if both buttons had been held.
+  void requestCalibration();
+  // Counts as user activity: wakes the device and resets the sleep timer.
+  void noteActivity() { hadActivity_ = true; }
 
  private:
   static void handleButtonEvent(ace_button::AceButton* button, uint8_t eventType,

@@ -113,3 +113,8 @@ void InputController::onButtonEvent(AceButton* button, uint8_t eventType) {
 bool InputController::areBothPressed() const {
   return leftPressed_ && rightPressed_;
 }
+
+void InputController::requestCalibration() {
+  calibrationRequested_ = true;
+  hadActivity_ = true;
+}

@@ -4,6 +4,7 @@
 #include <math.h>
 
 #include "Config.h"
+#include "Settings.h"
 
 namespace {
 enum RawIndex {
@@ -52,7 +53,7 @@ float MotionController::lowpass(float prev, float x, float dt, float tau) {
 }
 
 float MotionController::axisBaseDead(int i) {
-  return (i < 3) ? Config::DEAD_T : Config::DEAD_R;
+  return (i < 3) ? settings.deadT : settings.deadR;
 }
 
 void MotionController::compute(const float raw[9], const float* baseline, float dt,
@@ -108,12 +109,12 @@ void MotionController::compute(const float raw[9], const float* baseline, float 
 
   // Apply sign fixes and gains
   float y[6];
-  y[AXIS_TX] = Config::SIGN_AXIS[AXIS_TX] * tx * Config::GAIN_T[AXIS_TX];
-  y[AXIS_TY] = Config::SIGN_AXIS[AXIS_TY] * ty * Config::GAIN_T[AXIS_TY];
-  y[AXIS_TZ] = Config::SIGN_AXIS[AXIS_TZ] * tz * Config::GAIN_T[AXIS_TZ];
-  y[AXIS_RX] = Config::SIGN_AXIS[AXIS_RX] * rx * Config::GAIN_R[AXIS_RX - 3];
-  y[AXIS_RY] = Config::SIGN_AXIS[AXIS_RY] * ry * Config::GAIN_R[AXIS_RY - 3];
-  y[AXIS_RZ] = Config::SIGN_AXIS[AXIS_RZ] * rz * Config::GAIN_R[AXIS_RZ - 3];
+  y[AXIS_TX] = Config::SIGN_AXIS[AXIS_TX] * tx * settings.gainT[AXIS_TX];
+  y[AXIS_TY] = Config::SIGN_AXIS[AXIS_TY] * ty * settings.gainT[AXIS_TY];
+  y[AXIS_TZ] = Config::SIGN_AXIS[AXIS_TZ] * tz * settings.gainT[AXIS_TZ];
+  y[AXIS_RX] = Config::SIGN_AXIS[AXIS_RX] * rx * settings.gainR[AXIS_RX - 3];
+  y[AXIS_RY] = Config::SIGN_AXIS[AXIS_RY] * ry * settings.gainR[AXIS_RY - 3];
+  y[AXIS_RZ] = Config::SIGN_AXIS[AXIS_RZ] * rz * settings.gainR[AXIS_RZ - 3];
 
   // Filter, clamp to range and dead zones.
   motionActive_ = false;
@@ -123,7 +124,7 @@ void MotionController::compute(const float raw[9], const float* baseline, float 
     if (fabs(y[i]) < dead) {
       filt_[i] = 0.0;
     } else {
-      filt_[i] = lowpass(filt_[i], y[i], dt, Config::SMOOTH_TAU_S);
+      filt_[i] = lowpass(filt_[i], y[i], dt, settings.smoothTau);
     }
 
     const float limited =
