@@ -1,6 +1,7 @@
 #include "controllers/TelemetryController.h"
 #include <Arduino.h>
 #include "Config.h"
+#include "Settings.h"
 
 namespace {
 const int kPrintEvery = 5;
@@ -8,7 +9,7 @@ const int kPrintEvery = 5;
 
 void TelemetryController::begin() { tick_ = 0; }
 
-bool TelemetryController::enabled() const { return Config::ENABLE_TELEMETRY; }
+bool TelemetryController::enabled() const { return settings.telemetry != 0; }
 
 void TelemetryController::publish(const float motion[6], int buttonBits,
                                   bool hidReportSent) {

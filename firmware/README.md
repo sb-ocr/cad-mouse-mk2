@@ -41,3 +41,13 @@ Rz = sum_i (posXi * magYi - posYi * magXi)
 - `Ry`: left-right z difference across the top edge
 - `Rx`: top pair versus bottom, scaled for the triangle geometry
 - `Rz`: twist estimate from the x/y sensor positions
+
+## Runtime settings and ambient lighting
+
+The values above are the factory defaults. Gains, dead zones, smoothing, the sleep timeout and the LED effect can also be changed at runtime over the USB serial port and saved to flash, either with the GUI in [`tools/configurator`](../tools/configurator) or by sending text commands (`get`, `set <key> <value>`, `save`, ...) from any serial terminal. See [`Settings.h`](include/Settings.h) and [`ConfigController.h`](include/controllers/ConfigController.h).
+
+The LED ring shows an idle animation in the base colour (static, plasma or breathing) and reacts to the input: tilting lights up the side the knob is tilted to, twisting runs a comet around the ring at a speed that follows the twist, pushing/pulling tints or pulses the ring and the buttons flash their side. Styles, colours and strengths are runtime settings; the defaults are in [`Config.h`](include/Config.h) (`LED_*`). See [`tools/configurator`](../tools/configurator/README.md) for details.
+
+The LED animation runs on the RP2040's second core (`loop1()` in [`main.cpp`](src/main.cpp)), so it refreshes at a steady ~375 Hz independent of the sensor loop.
+
+`MOTION_TO_*` in `Config.h` map the six motion axes to physical directions for the LED reactions. They were fitted to recorded gestures on one MK2; sliding the knob produces almost the opposite sensor signal of tilting it the same way, so the reactions follow the tilt direction by default.

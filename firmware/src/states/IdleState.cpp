@@ -4,12 +4,13 @@
 
 #include "Config.h"
 #include "Controllers.h"
+#include "Settings.h"
 #include "StateMachine.h"
 
 void IdleState::enter() {
   lastUpdateMs_ = 0;
   lastActivityMs_ = millis();
-  ledController.setSolid(Config::LED_IDLE_COLOR);
+  ledController.startAmbient();
 }
 
 bool IdleState::handleCalibrationRequest() {
@@ -33,14 +34,18 @@ void IdleState::runMotionPipeline(float dt, unsigned long now) {
 
   const uint16_t buttonBits = inputController.buttonBits();
   const bool hidReportSent = hidController.sendReports(motion, buttonBits);
+  ledController.submitInput(motion, buttonBits);
   if (telemetryController.enabled()) {
     telemetryController.publish(motion, buttonBits, hidReportSent);
   }
 }
 
 void IdleState::handleSleepTransition(unsigned long now) {
+  if (settings.sleepMinutes == 0) {
+    return;  // sleep disabled
+  }
   const unsigned long inactiveMs = now - lastActivityMs_;
-  if (inactiveMs >= Config::IDLE_SLEEP_TIMEOUT_MS) {
+  if (inactiveMs >= settings.sleepMinutes * 60000UL) {
     stateMachine.changeState(&StateMachine::sleepState);
   }
 }
