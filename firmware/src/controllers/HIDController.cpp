@@ -80,17 +80,22 @@ bool HIDController::sendReports(const float motion[6], uint16_t buttonBits) {
     return false;
   }
 
-  if (sendAxes) {
-    usbHid_.sendReport(0x01, &axes, sizeof(axes));
-    lastSentAxes_ = axes;
-  }
-
+  // One report at a time: until the host has fetched it, a second one is refused.
+  // The buttons go first. While the knob moves the axes change on every pass, and a
+  // press sent right behind them was lost. What is left goes out on the next pass.
   if (sendButtons) {
     ReportButtons btn{};
     btn.bits = buttonBits & 0x0003;
-    usbHid_.sendReport(0x03, &btn, sizeof(btn));
+    if (!usbHid_.sendReport(0x03, &btn, sizeof(btn))) {
+      return false;
+    }
     buttonBitsSent_ = buttonBits;
+    return true;
   }
 
+  if (!usbHid_.sendReport(0x01, &axes, sizeof(axes))) {
+    return false;
+  }
+  lastSentAxes_ = axes;
   return true;
 }

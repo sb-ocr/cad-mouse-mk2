@@ -70,6 +70,57 @@ void SensorController::readRaw(float out[9]) {
   out[6] = mag3x;
   out[7] = mag3y;
   out[8] = mag3z;
+  listen(out);
+}
+
+void SensorController::listen(const float raw[9]) {
+  // A working sensor has noise: only about 1 in 20 readings equals the one before.
+  const int kSilentAfter = 15;
+  const int kBackAfter = 5;
+  bool back = true;
+  for (int i = 0; i < 3; i++) {
+    bool same = true;
+    for (int c = 3 * i; c < 3 * i + 3; c++) {
+      same = same && raw[c] == last_[c];
+      last_[c] = raw[c];
+    }
+    if (!same) {
+      same_[i] = 0;
+      if (fresh_[i] < kBackAfter) fresh_[i]++;
+    } else if (++same_[i] >= kSilentAfter) {
+      same_[i] = kSilentAfter;
+      fresh_[i] = 0;
+      silent_ = true;
+    }
+    back = back && fresh_[i] >= kBackAfter;
+  }
+  if (back) {
+    silent_ = false;
+  }
+}
+
+bool SensorController::silent() const { return silent_; }
+
+void SensorController::revive() {
+  const unsigned long now = millis();
+  if (!silent_ || (lastReviveMs_ != 0 &&
+                   (now - lastReviveMs_) < Config::SENSOR_RETRY_MS)) {
+    return;
+  }
+
+  mag1Sensor_.end();
+  mag2Sensor_.end();
+  mag3Sensor_.end();
+  Wire.end();
+  powerOff(Config::PIN_MAG1_LS);
+  powerOff(Config::PIN_MAG2_LS);
+  powerOff(Config::PIN_MAG3_LS);
+  delay(20);
+  begin();
+  for (int i = 0; i < 3; i++) {
+    fresh_[i] = 0;
+  }
+  lastReviveMs_ = millis();
 }
 
 void SensorController::beginCalibration() {
@@ -96,6 +147,12 @@ void SensorController::updateCalibration() {
 
   float raw[9] = {};
   readRaw(raw);
+  if (silent_) {
+    // Don't use stale values as the baseline: start over once the sensors answer.
+    revive();
+    beginCalibration();
+    return;
+  }
 
   for (int i = 0; i < 9; i++) {
     calibrationSum_[i] += raw[i];
