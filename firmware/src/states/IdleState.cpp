@@ -9,6 +9,7 @@
 void IdleState::enter() {
   lastUpdateMs_ = 0;
   lastActivityMs_ = millis();
+  sensorsSilent_ = false;
   ledController.setSolid(Config::LED_IDLE_COLOR);
 }
 
@@ -24,8 +25,19 @@ void IdleState::runMotionPipeline(float dt, unsigned long now) {
   float raw[9] = {};
   sensorController.readRaw(raw);
 
+  // Without the sensors, report no motion and show it on the LEDs until they answer again.
+  const bool silent = sensorController.silent();
+  if (silent != sensorsSilent_) {
+    sensorsSilent_ = silent;
+    ledController.setSolid(silent ? Config::LED_SILENT_COLOR : Config::LED_IDLE_COLOR);
+  }
+
   float motion[6] = {};
-  motionController.compute(raw, sensorController.baseline(), dt, motion);
+  if (silent) {
+    motionController.reset();
+  } else {
+    motionController.compute(raw, sensorController.baseline(), dt, motion);
+  }
 
   if (motionController.hasMotionActivity()) {
     lastActivityMs_ = now;
@@ -35,6 +47,10 @@ void IdleState::runMotionPipeline(float dt, unsigned long now) {
   const bool hidReportSent = hidController.sendReports(motion, buttonBits);
   if (telemetryController.enabled()) {
     telemetryController.publish(motion, buttonBits, hidReportSent);
+  }
+
+  if (silent) {
+    sensorController.revive();
   }
 }
 

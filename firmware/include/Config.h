@@ -38,8 +38,10 @@ const int LED_COUNT = 8;
 const int LED_BRIGHTNESS = 40;
 const unsigned long LED_IDLE_COLOR = 0x00FF00;
 const unsigned long LED_CALIBRATING_COLOR = 0x0000FF;
+const unsigned long LED_SILENT_COLOR = 0xFF0000;
 
 // FSM timing
 const long IDLE_SLEEP_TIMEOUT_MS = 2 * 60 * 1000;
+const unsigned long SENSOR_RETRY_MS = 1000;
 
 }  // namespace Config
